@@ -304,3 +304,5 @@ From this foundation, everything else grows.
 The Stubborn Student
 
 ---
+
+*Hatch (孵) 🐣 — built to understand, built to see.*

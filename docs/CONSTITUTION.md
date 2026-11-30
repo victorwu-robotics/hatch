@@ -352,7 +352,9 @@ Configuration management: no config file format yet.
 
 Sensor calibration: no hand-eye, no TCP, no intrinsics.
 
-Automated tests: minimal, not organized under a test runner.
+Automated tests: the kinematic kernel, the simulated driver and the Cartesian
+panel are covered; the joint panel, `TransformRegistry` and the visualizer are
+not. Collection must be scoped — see `architecture.md` Part Eight.
 
 Robot topology: serial chains only; no parallel or closed-loop robots.
 

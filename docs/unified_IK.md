@@ -10,7 +10,7 @@
 
 Everything in this document — every axis, every offset, every angle — is extracted from a URDF file.
 
-The URDF is the single source of truth for the scene (Principle #4). If we do not understand what that file contains, we cannot understand what we extract from it, and we cannot check whether the extraction is correct.
+The URDF is the single source of truth for the scene (Principle #1). If we do not understand what that file contains, we cannot understand what we extract from it, and we cannot check whether the extraction is correct.
 
 So before we solve anything, we learn to read the file. This part is a reading exercise. By the end, you will be able to open any industrial arm's URDF and point to the line that gives each joint its axis, each link its mesh, and each joint its limits.
 

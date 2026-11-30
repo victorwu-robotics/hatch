@@ -15,6 +15,45 @@ was discovered, not decreed. This is what it means to be a **derived architectur
 
 ![Hatch Architecture Overview](images/hatch_top_level_architecture.png)
 
+## Part Zero: Survival
+
+### Need: I must still be here after the arm moves
+
+Static is safe. Moving is dangerous. The arm can strike, crush, or drag
+whatever is within its reach, including me. Before I describe a scene,
+before I see anything, before I command anything, I need to know I can
+make it stop.
+
+Survival is not a feature added to a working system. It is the precondition
+of there being anyone left to accumulate the system.
+
+### Principle #0: Return to Static
+
+Stillness is the state to return to; motion is the exception. A stop is
+mandatory, and it must be reachable without deliberation. It is not a
+command among commands — it does not queue behind the motion it is stopping.
+
+Correctness belongs to the command. Safety belongs to the situation. A
+controller that computes the right pose has not thereby made the situation
+safe.
+
+### Component: the stop chain
+
+`RobotInterface.stop()` declares the stop. `SimulatedRobot.stop()` halts
+the virtual arm. `RealRobot.stop()` forwards to the driver.
+`URRobotDriver.stop_motion()` is the hardware call.
+`RobotManager.stop_robot()` is the entry point.
+
+Read from source, not exercised on hardware: **this chain has no caller.**
+Nothing in the application calls `stop_robot()`, and the only Stop control
+in the UI is Stop Camera. `ur_rtde_bridge.py:403` calls `stopScript()`,
+which ends the control script, not `stopJ()`/`stopL()`, which end the motion.
+
+The principle is written first because it is needed first, not because the
+code has caught up. Part Eight records the gap.
+
+---
+
 ## Part One: The Scene
 
 ### Need: I must describe my robot and its world
@@ -37,7 +76,7 @@ The URDF format does this. It is the robotics community's standard for
 robot description. We adopt it — not because ROS uses it, but because
 it solves the need.
 
-### Principle #4: Everything in URDF
+### Principle #1: Everything in URDF
 
 All components — robots, sensors, tools, fixtures, tables, AGVs — are
 described by URDF. The URDF is the single source of truth for the entire
@@ -75,7 +114,13 @@ KinematicModel parses it
 The preprocessor is invisible to the user. They load any `.urdf` or `.xacro`
 file, and Hatch figures out the rest. No separate build step. No external tool.
 
-### Principle #0: Individuals Before Groups
+### Need: I need to move the arm in front of me first
+
+There is one arm in front of me and I am the one moving it. The table, the
+scanner, the fixture are all placed in relation to it. My work starts with
+this arm answering me.
+
+### Principle #2: Individuals Before Groups
 
 A team of robots is only as reliable as each individual. Hatch focuses on
 **one robot, one session**. Multi-robot coordination is composition, not core.
@@ -190,13 +235,18 @@ The full transform chain (`world` → `base_link` → `base_inertia` → ...) is
 **preserved for visualization**. The solver works in the true-root frame; the
 display shows the arm where it actually stands. Two frames, both kept.
 
-### Need: Transforms must be computed efficiently
+### Need: I need to ask where any part of the arm is, and have the answer at once
 
-A robot with six joints has dozens of links when you include fixed offsets,
-sensor mounts, and tool frames. Recomputing all transforms on every query
-is wasteful. Recomputing them on a timer is polling.
+I am watching the arm and I want to know where the tool is relative to the
+workpiece, where the camera is relative to the base, where one link is
+relative to another. I ask about a different pair each time, and I ask
+while it is moving.
 
-### Principle #5: Space = TransformRegistry
+The answer must be ready when I ask, and it must be the answer for this
+instant. When the arm is still, nothing has changed and nothing should be
+recomputed.
+
+### Principle #3: Space = TransformRegistry
 
 All relative poses in one place. Lazy evaluation — transforms computed only
 when requested. Cache invalidation on change. Callbacks notify interested
@@ -217,13 +267,16 @@ On update: invalidate cache for the frame and all descendants
 Callbacks notify KinematicDisplay to re-render
 ```
 
-### Need: The scene must become visible
+### Need: I need to see the arm where it actually is
 
-I have a kinematic model. I have transforms. I have mesh files. I need
-to see the robot in 3D — its links at their current positions, moving
-as joints change.
+Numbers on a panel tell me a joint angle. They do not tell me the elbow is
+about to swing into the fixture. I need to see the whole arm in the space
+it occupies, at the pose it is actually in, moving as it moves.
 
-### Principle #3: Visualizer as Mind-Prying Tool
+The picture must be read from the arm's own state, so that what I see and
+what the model reports cannot disagree.
+
+### Principle #4: Visualizer as Mind-Prying Tool
 
 Visualization is a service that reads, not controls. The 3D view is a
 window into the robot's internal state — not a separate simulation.
@@ -255,6 +308,11 @@ Seeing the robot is not enough. I need to move its joints. I need to move
 its TCP to a specific position. I need to do this whether the robot is
 real hardware or a simulation.
 
+### Principle #5: Movements as Models
+
+Trajectories, commands, and goals are data, not side effects. Movements
+can be anticipated, monitored, and replayed.
+
 ### Component: RobotInterface, SimulatedRobot, RealRobot
 ```
 CommandHandler receives a command
@@ -268,22 +326,31 @@ RealRobot: send command via RTDE to hardware
 Robot publishes ROBOT_STATE with new joint positions
 ```
 
-### Principle #7: Movements as Models
+### Need: I need to be able to reach my arm as soon as possible, not via a long toolchain
 
-Trajectories, commands, and goals are data, not side effects. Movements
-can be anticipated, monitored, and replayed.
+I am standing at the arm and I want to move it now. I also want to
+understand what stands between my intention and its motion. Every layer I
+must build, generate, or wait for is a layer I cannot read.
 
-### Principle #8: Pure Python
+### Principle #6: Change Code and Run
 
-No C++ extensions except VTK bindings. Rapid development. Safe memory
-management. Qt is permitted only in the UI layer and for hardware driver
-signal bridging — never in core services.
+I change the code and I run it. No build step, no generated message
+definitions, no compiled extension stands between the edit and the arm,
+so what I read is what moves it.
 
-### Need: The model must stay synchronized with the robot
+Pure Python is the means that keeps this true, not the end. No C++
+extensions except VTK bindings. Qt is permitted only in the UI layer and
+for hardware driver signal bridging — never in core services.
 
-When the robot moves, the kinematic model must update. The transform
-registry must update. The display must update. This must happen exactly
-once per state change, not multiple times from different paths.
+### Need: I need everything I read to be showing the arm's latest move
+
+When the arm moves, the model, the transforms and the picture all have to
+follow. I read them to decide what to do next, so they must all be showing
+the same move.
+
+There must be one place that applies a move. If two paths can each write
+the arm's state, then which one I end up seeing depends on which wrote
+last, and nothing tells me that is what happened.
 
 ### Component: StateHandler
 ```
@@ -361,21 +428,43 @@ updates. No race conditions.
 
 ## Part Four: Communication
 
-### Need: Components must talk without knowing about each other
+### Need: I need to watch the arm from several places at once, and to add a place of my own
 
-The joint control panel should not import the robot driver. The robot
-driver should not import the 3D display. Components must communicate
-without being coupled.
+The joint sliders, the TCP readout and the 3D view are all watching the
+same move. Each of them should be told when something changes, rather than
+having to keep asking.
 
-### Principle #2: Event-Driven, No Polling
+I will want to add my own watcher — a logger, a scanner, a monitor that
+stops the arm. Adding it must not mean editing the driver or the panels,
+and the driver must not have to know it is there.
+
+Everything that happens passes through one place, in the order it happened.
+That order is what I read when I am trying to understand what the arm did.
+
+### Principle #7: Event-Driven, No Polling
 
 Components communicate via events. No `while` loops waiting for data.
-No busy-waiting. No periodic checks.
+No busy-waiting. No timer used to find out whether something has changed —
+the events already say so.
 
-### Principle #6: Time = StateChannel
+Three purposes do justify a timer, and none of them is finding out:
 
-All events in one place. Publish/subscribe with history. Timestamps
-preserve sequence. Decoupled communication.
+- **a frame boundary** — many changes batched into one redraw;
+- **input shaping** — debouncing or coalescing a human's continuous input;
+- **a device clock** — a sensor delivers at its own rate.
+
+Each runs only while its activity lasts: it starts when the activity begins
+and stops when it settles.
+
+The test is whether the timer learns anything. A dirty flag set by a callback
+has already delivered the news, so the timer only chooses when to act. A timer
+that re-reads state to discover a change is substituting for an event, and is
+refused.
+
+### Principle #8: Time = StateChannel
+
+All events in one place. Publish/subscribe with history. Order of arrival
+preserves sequence. Decoupled communication.
 
 ### Component: StateChannel
 ```
@@ -398,7 +487,12 @@ CartesianControlPanel updates display (another subscriber)
 KinematicDisplay updates via TransformRegistry callbacks (indirect)
 ```
 
-### Principle #1: Single Process, Single Memory Space
+### Need: I only have one arm to be controlled by one computer
+
+One arm, one computer, one operator. The arm's state and my code are on the
+same machine. I need them to share that machine directly.
+
+### Principle #9: Single Process, Single Memory Space
 
 No serialization between components. Direct data access. No network
 overhead. No distributed complexity. Events carry Python objects —
@@ -414,7 +508,7 @@ Joints need sliders. Cartesian movement needs position controls.
 Connection to hardware needs IP input and status display. These
 are presentation concerns — they should not contain business logic.
 
-### Principle #9: UI Separate from Services
+### Principle #10: UI Separate from Services
 
 UI components publish events. They do not call managers directly
 except for commands (user-initiated actions). They do not hold
@@ -438,16 +532,33 @@ Subscribes to CONNECTION_LOST → shows red status
 Subscribes to MODE_SWITCHED → updates mode display
 ```
 
-### Principle #10: One Robot Per Session
+### Need: I should not be confused by other arms in the scene but the one I am commanding
 
-The platform manages one robot at a time. To work with a different
-robot, restart the application. Clean boundary. No complex cleanup.
+When I move a control, I need to know which arm will move. If the scene
+holds another arm, it must be plain that it is scenery, not something my
+controls might reach. The need is felt here at the controls; the answer
+belongs at load, before any of this exists.
 
-### Need: Everything must be wired together
+### Principle #11: One Arm Per Scene
 
-The services, the displays, the UI panels — they need to be created
-and connected. One place must own this responsibility without doing
-the work itself.
+A scene may contain many assets. Exactly one of them is an arm I command.
+A scene presenting a second arm chain is refused at load, and the refusal
+names both chains.
+
+This is narrower than the need: it refuses a second arm's *presence*, while
+the need only asks about *command*. A cell with two arms where one is being
+commissioned is legitimate, and this will not load it. General presence
+with one commanded arm is the extension; see `one_arm_per_scene_note.md`.
+
+### Need: I need one place I can read to find out what exists and how it is joined
+
+I am trying to understand this platform. If the pieces create each other
+wherever they happen to need each other, there is no page I can read that
+tells me what is running.
+
+I need one place that makes the pieces and joins them, and then does
+nothing else. When I add a piece of my own, that place is where I put it,
+and reading it tells me what I have disturbed.
 
 ### Component: MainWindow
 ```
@@ -473,11 +584,15 @@ steps back.
 
 ## Part Six: The Render Loop
 
-### Need: The 3D view must update smoothly without polling
+### Need: I need the picture to keep up with the arm, and the machine to be quiet when the arm is still
 
-When the robot moves, the display must re-render. When nothing moves,
-the CPU must sleep. A render loop that runs at fixed intervals and
-recomputes everything is wasteful.
+I am watching the arm while I move it. If the picture lags behind the
+motion I am judging a pose that has already passed, and if it stutters I
+cannot tell a smooth move from a jerky one.
+
+When the arm is still I am reading, typing, or running something else on
+the same machine. Nothing should be recomputed or redrawn just because
+time has passed.
 
 ### Component: VisualizerEngine Render Timer
 ```
@@ -492,10 +607,16 @@ If any display needs rendering: call Render()
 Clear all _needs_render flags
 ```
 
-This is not polling. The timer checks a boolean — a single memory read
-per display. The flag is set only by TransformRegistry callbacks, which
-fire only when transforms actually change. When the robot is stationary,
-nothing happens. The CPU enters low-power states between timer ticks.
+The clock runs whether or not anything is moving. What the flag decides is
+whether a frame is drawn: it is set only by TransformRegistry callbacks,
+which fire only when transforms actually change, so a stationary arm costs
+one boolean read per display per tick and no redraw.
+
+The clock is a poll, so this component does not yet satisfy #7. The intended
+shape is a clock that starts when a transform changes and stops once nothing
+is dirty, which removes the poll rather than excusing it. That design, the
+invariant it needs, and a second poll found beside it are recorded in
+`render_loop_design_note.md`.
 
 ---
 
@@ -537,6 +658,17 @@ perception pipeline does not.
 ## Part Eight: Limitations
 
 Hatch is an honest platform. These areas are not yet addressed.
+
+### Motion Stop
+
+The stop chain exists, from `RobotInterface.stop()` through
+`RobotManager.stop_robot()`, but nothing calls it and there is no stop
+control in the UI. `ur_rtde_bridge.py:403` calls `stopScript()`, which ends
+the control script, rather than `stopJ()`/`stopL()`, which end the motion.
+Five docstrings along the chain call this an emergency stop; it is not one.
+
+Read from source; not exercised on hardware. Principle #0 is stated in
+Part Zero and is not yet enforced.
 
 ### Robot Topology
 
@@ -602,13 +734,13 @@ pytest mistakes for a test. Collection must be scoped; see HANDOFF-3.
 
 | Service             | Principle | Responsibility                                                |
 | ------------------- | --------- | ------------------------------------------------------------- |
-| `TransformRegistry` | #5        | Store and compute relative transforms. Lazy evaluation. Callbacks for change notification. |
-| `StateChannel`      | #6        | Publish/subscribe event bus with optional history.            |
-| `MeshLoader`        | #3, #9    | Load and cache mesh files (STL, OBJ, PLY, DAE). Pure service, no actors. |
-| `RobotManager`      | #4, #10   | Load URDF, manage robot lifecycle, own robot instances. No Qt signals. |
-| `StateHandler`      | #7        | Subscribe to ROBOT_STATE. Update kinematic model and transform registry. Single owner of runtime state updates. |
-| `CommandHandler`    | #2, #7    | Route commands (joint, cartesian, mode switch) to active robot. |
-| `SimulatedRobot`    | #7        | Execute commands in simulation. Solve IK. Publish state. Pure Python. |
+| `TransformRegistry` | #3        | Store and compute relative transforms. Lazy evaluation. Callbacks for change notification. |
+| `StateChannel`      | #8        | Publish/subscribe event bus with optional history.            |
+| `MeshLoader`        | #4, #10    | Load and cache mesh files (STL, OBJ, PLY, DAE). Pure service, no actors. |
+| `RobotManager`      | #1, #11   | Load URDF, manage robot lifecycle, own robot instances. No Qt signals. |
+| `StateHandler`      | #5        | Subscribe to ROBOT_STATE. Update kinematic model and transform registry. Single owner of runtime state updates. |
+| `CommandHandler`    | #7, #5    | Route commands (joint, cartesian, mode switch) to active robot. |
+| `SimulatedRobot`    | #5        | Execute commands in simulation. Solve IK. Publish state. Pure Python. |
 | `RealRobot`         | —         | Bridge to hardware via RTDE. Qt used internally for thread-safe driver communication. |
 
 ---
@@ -628,21 +760,22 @@ pytest mistakes for a test. Collection must be scoped; see HANDOFF-3.
 
 ---
 
-## The Ten Principles (Summary)
+## The Twelve Principles (Summary)
 
 | # | Principle | Discovered From |
 |---|-----------|-----------------|
-| 0 | Individuals Before Groups | Need: one robot, one session |
-| 1 | Single Process, Single Memory Space | Need: no serialization overhead |
-| 2 | Event-Driven, No Polling | Need: decoupled communication |
-| 3 | Visualizer as Mind-Prying Tool | Need: see the robot's true state |
-| 4 | Everything in URDF | Need: describe the scene |
-| 5 | Space = TransformRegistry | Need: know where everything is |
-| 6 | Time = StateChannel | Need: components must communicate |
-| 7 | Movements as Models | Need: commands as data |
-| 8 | Pure Python | Need: rapid development |
-| 9 | UI Separate from Services | Need: controls without coupling |
-| 10 | One Robot Per Session | Need: clean boundaries |
+| 0 | Return to Static | Need: I must still be here after the arm moves |
+| 1 | Everything in URDF | Need: I must describe my robot and its world |
+| 2 | Individuals Before Groups | Need: I need to move the arm in front of me first |
+| 3 | Space = TransformRegistry | Need: I need to ask where any part of the arm is, and have the answer at once |
+| 4 | Visualizer as Mind-Prying Tool | Need: I need to see the arm where it actually is |
+| 5 | Movements as Models | Need: I must command the robot to move |
+| 6 | Change Code and Run | Need: I need to reach my arm as soon as possible, not via a long toolchain |
+| 7 | Event-Driven, No Polling | Need: I need to watch the arm from several places at once, and to add a place of my own |
+| 8 | Time = StateChannel | Need: I need to watch the arm from several places at once, and to add a place of my own |
+| 9 | Single Process, Single Memory Space | Need: I only have one arm to be controlled by one computer |
+| 10 | UI Separate from Services | Need: I need controls to interact with the robot |
+| 11 | One Arm Per Scene | Need: I should not be confused by other arms in the scene but the one I am commanding |
 
 Each principle was not chosen. It was demanded by a need that arose
 during the derivation. This is what makes the architecture honest.
@@ -678,8 +811,9 @@ ROBOT_STATE also received by UI panels
 UI panels update slider positions and value labels
 ```
 
-**No direct calls between UI and model. No polling. Single render path.
-Single owner of state updates.**
+**No direct calls between UI and model. Single owner of state updates.
+Every redraw either draws now or marks dirty; marking dirty is what
+guarantees a frame will be drawn.**
 
 ---
 
@@ -702,19 +836,20 @@ hatch/
 │ ├── kinematics/
 │ │ ├── kinematic_model.py # URDF parsing, FK, true root detection
 │ │ ├── ik_solver.py # IK solver wrapper with base compensation
-│ │ └── ur_ik_solver.py # Parameterized analytical IK for UR robots
+│ │ ├── unified_ik_solver.py # One analytical IK, URDF-driven
+│ │ └── geometric_extraction.py # Axes and offsets; refuses out-of-class
 │ └── world_state/
 │ ├── transform_registry.py
 │ ├── state_channel.py
 │ └── event_types.py
 │
 ├── drivers/
-│ └── robot_arm/
 │ ├── robot_interface.py # Plain ABC (no Qt)
 │ ├── base_robot_arm.py # Driver-internal ABC (no Qt)
 │ ├── simulated_robot.py # Pure Python simulation
 │ ├── real_robot.py # Hardware bridge (Qt for signal handling)
-│ └── ur_rtde_bridge.py # RTDE driver (Qt signal holder)
+│ ├── ur_rtde_bridge.py # RTDE driver (Qt signal holder)
+│ └── camera/ # Camera and scanner capture drivers
 │
 ├── displays/
 │ └── kinematic_display.py # VTK visualization
@@ -732,7 +867,6 @@ hatch/
 │ ├── scenes/ # Scene-defining URDF files
 │ ├── robots/ # Robot URDFs and meshes
 │ ├── sensors/ # Sensor URDFs and meshes
-│ ├── ugv/ # Mobile base URDFs and meshes
 │ └── tools/ # End-effector URDFs and meshes
 │
 └── docs/
@@ -743,8 +877,9 @@ hatch/
 
 ## Closing
 
-It was not designed. It was derived — each component demanded by a need,
-each principle discovered in the process. This document traces that chain.
+It was not designed. It was derived — a need demanded a principle, the
+principle demanded a component, and the next need arose from what that
+component could not do. This document traces that chain.
 
 ---
 

@@ -1,5 +1,43 @@
 # HANDOFF-4 — pointer handoff, 2026-11-17
 
+## Read this first — what changed after this handoff was written
+
+The architecture pass described in sections 5 to 7 has been **applied**.
+Those sections are kept as the record of how it was derived, not as a task
+list. Where they disagree with `architecture.md`, `architecture.md` is right.
+
+**The numbering now runs 0 to 11, in discovery order, safety first:**
+`0` Return to Static · `1` Everything in URDF · `2` Individuals Before Groups ·
+`3` Space = TransformRegistry · `4` Visualizer as Mind-Prying Tool ·
+`5` Movements as Models · `6` Change Code and Run · `7` Event-Driven, No Polling ·
+`8` Time = StateChannel · `9` Single Process, Single Memory Space ·
+`10` UI Separate from Services · `11` One Arm Per Scene.
+
+Every principle now sits under a Need, and all eighteen needs are stated from
+the operator's own situation. Cross-references in `CONSTITUTION.md`,
+`unified_IK.md` and `sensing_funnel_design.md` were swept to match.
+`hatch_foundation_patches.md` carries a superseded banner and keeps the old
+numbers deliberately.
+
+**Four notes now record where the code has not caught up.** Each states the
+claim, the measured mechanism, and the order of the fix:
+
+| Note | Subject |
+|---|---|
+| `mesh_path_resolution_note.md` | relative mesh paths resolve against the wrong file |
+| `one_arm_per_scene_note.md` | a second arm loads, and order decides which is commanded |
+| `render_loop_design_note.md` | the render clock polls always; the start/stop design |
+| `frame_visibility_note.md` | a frame shown after motion draws at its load-time pose |
+
+**Resolved since this was written:** the `#6` title; the timestamps claim —
+sequence is order of arrival, not clock time; the needs column in 5.3 and the
+one-question test in 5.4, both settled and applied. Section 8's question is
+answered.
+
+**Still undecided:** the polling refusal's scope. `CONSTITUTION.md` refuses
+polling in `core/` only, while both polls found are in `viz/` and `ui/`. The
+proposal is to refuse by purpose rather than by directory.
+
 ## 0. How to use this file
 
 This is a handoff, not a report. It asserts as few facts as possible on
@@ -24,7 +62,8 @@ boundary design note and a proposal file. Their live content is carried in
 sections 5 to 7 below, so nothing depends on that sandbox, which has lost its
 git history seven times.
 
-**Nothing in sections 5 to 7 is applied. No principle numbering has changed.**
+**Sections 5 to 7 are the derivation record. The pass they describe has been
+applied — see the section at the top of this file.**
 
 ## 2. Read in this order
 
@@ -93,7 +132,7 @@ backticks inside a pasted heredoc — it truncates the paste and leaves the
 shell at a continuation prompt. The multiple-choice question widget blocks
 the user's input; ask in plain prose.
 
-## 5. The live task — the two documents
+## 5. The live task — the two documents (done; kept as the derivation record)
 
 ### 5.1 The alleged contradiction is a truncation, in opposite directions
 
@@ -251,9 +290,12 @@ applied together with the philosophy text already in main:
 
 ## 6. Open code items, ranked
 
-1. **Before any real motion.** Three docstrings call `stopScript()` an
-   "Emergency stop": `ur_rtde_bridge.py:404`, `real_robot.py:158`,
-   `base_robot_arm.py:96`. The safety principle forbids exactly this confusion.
+1. **Before any real motion.** Five docstrings call this an "Emergency stop":
+   `robot_interface.py:106`, `ur_rtde_bridge.py:404`, `base_robot_arm.py:96`,
+   `real_robot.py:158`, `robot_manager.py:549`. The call is `stopScript()`,
+   which ends the control script; UR's motion stops are `stopJ()`/`stopL()`.
+   The safety principle forbids exactly this confusion. See
+   `architecture.md` Part Zero and Part Eight, Motion Stop.
 2. **There is no robot stop control in the UI.** `RobotManager.stop_robot()`
    has zero callers repository-wide; the only Stop buttons stop cameras.
    `SimulatedRobot.stop()` is a no-op and sim motion is instantaneous, which is
@@ -262,15 +304,22 @@ applied together with the philosophy text already in main:
 3. `drivers/real_robot.py:127` has the same frame defect that was fixed in the
    simulated driver. **Do not copy the fix** — the UR controller's base-frame
    convention is not established.
-4. `#6 Time = StateChannel` claims timestamps preserve sequence. `publish`
-   dispatches synchronously inline, so call order preserves sequence, and
-   `time.time()` can step backwards.
+4. (Resolved — see the top of this file.) `#8 Time = StateChannel` claimed
+   timestamps preserve sequence. `publish` dispatches synchronously inline,
+   so call order preserves sequence, and `time.time()` can step backwards.
 5. `_on_mode_switched` REAL-branch readout defect in the Cartesian panel.
 6. Revisit the IK-source indicator now that the label is removed.
 7. Controller-side mechanisms Hatch does not use, documented in ur_rtde, not
    measured here and not safety-rated: `setWatchdog(min_frequency)` shuts down
    control if not kicked, so a hung Hatch still stops the arm;
    `triggerProtectiveStop()`; `isPoseWithinSafetyLimits()`.
+8. **A superseded solver is still on disk.** `drivers/spherical_ik_solver.py`
+   is imported by nothing. It is analytical, not numerical, and it is the
+   residue of the two-wrist-type design that `unified_IK.md` replaced.
+   `ur_ik_solver.py` and `numerical_ik_solver.py` are already gone. Deleting
+   the last one is the user's call; until then it makes the superseded
+   dispatch story in `inverse_kinematics.md` section 17 look plausible to a
+   grep.
 
 ## 7. Open decisions and the measurements they need
 
@@ -317,7 +366,7 @@ decisions rest on. Re-measure before relying on them.
   UR10 / FR5 / Elfin; reach 1.2765 / 0.92001 / 1.5000 m; `c6` is +pi/2 for UR10
   and FR5, -pi/2 for Elfin. **Test the pose, not joint vectors.**
 
-## 8. First question to settle when work resumes
+## 8. First question to settle when work resumes (answered — see the top of this file)
 
 The needs column in 5.3, and the one-question test in 5.4. If those are right,
 the sequences follow from them and nothing is left to invent.

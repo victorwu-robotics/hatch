@@ -6,6 +6,14 @@ table's third row needs confirmation against the actual driver code.
 
 ---
 
+> **Superseded — kept as a historical record.** These five amendments were
+> written against the documents as they stood before the philosophy and
+> architecture reorganisation, and they were never applied. `philosophy.md`
+> no longer carries numbered principles, so Patch A and Patch C have no
+> insertion point. The principle numbers below are the **old** scheme and are
+> deliberately left unchanged. For the current numbering see `architecture.md`;
+> for the scene and asset rules see `CONSTITUTION.md` Part 3.6.
+
 ## Patch A — philosophy.md
 **Where:** Under "Core Philosophy", as a new subsection immediately after the
 quoted definition ("A robot platform should be understood...").

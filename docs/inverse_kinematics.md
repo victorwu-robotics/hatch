@@ -3,12 +3,21 @@ layout: default
 title: Inverse Kinematics in Hatch
 ---
 
-> **⚠️ PARTLY SUPERSEDED — see [`unified_IK.md`](unified_IK.md) and [`HANDOFF-3.md`](HANDOFF-3.md).**
+> **⚠️ SUPERSEDED by [`unified_IK.md`](unified_IK.md). Kept as a historical record.**
 >
-> This guide derives IK for a **spherical wrist only**. Hatch now has one
+> This guide derives IK for a **spherical wrist only**. Hatch has one
 > analytical solver covering offset and spherical wrists by the same
 > derivation, where the spherical case is simply the value at δ = 0 rather
 > than a separate method. For the implemented geometry, read `unified_IK.md`.
+>
+> **Two statements below are not true of Hatch and must not be carried away.**
+> "Scope of This Solver" and §17 say a non-spherical wrist falls back to a
+> numerical IK solver. There is no numerical solver —
+> `core/kinematics/test_ik_solver.py` asserts its absence. An arm outside the
+> supported class is **refused by name** (`UnsupportedArmError`), not solved
+> approximately. The three-way wrist-type dispatch §17 describes does not
+> exist; there is one solver, and the wrist offset is a distance that may be
+> zero.
 >
 > Kept for its pedagogical introduction, not as the current specification.
 

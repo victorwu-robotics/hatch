@@ -5,6 +5,13 @@ title: Hatch Handoff 3 — Unified IK Complete, What Comes Next
 
 # Hatch Handoff 3 — Unified IK complete; the spine is the next frontier
 
+> **⚠️ SUPERSEDED by [`HANDOFF-4.md`](HANDOFF-4.md). Kept as a historical record.**
+>
+> The trunk described here is `eae6401`. For the current state, the reading
+> order and the open items, read `HANDOFF-4.md`; its opening section lists what
+> changed after it was written. Principle numbers in this file are the old
+> scheme and are deliberately left unchanged.
+
 **Date:** 2026-11-18
 **Trunk:** `main` @ `eae6401`
 **Supersedes:** `HANDOFF-2.md` (its two "unresolved" problems are solved; its

@@ -11,24 +11,25 @@ affects a rule in this file, the rule must be updated in the same commit.
 
 ---
 
-## Part 1 — The Ten Principles
+## Part 1 — The Twelve Principles
 
 Each principle was discovered from a need, not chosen from convention.
-See `philosophy.md` for the origin of each.
+See `architecture.md` for the need that demanded each.
 
 | # | Principle | In one sentence |
 |---|-----------|-----------------|
-| 0 | Individuals Before Groups | One robot per session. Multi-robot is composition, not core. |
-| 1 | Single Process, Single Memory Space | No serialization, no distributed nodes, no network overhead. |
-| 2 | Event-Driven, No Polling | Components communicate via events. No busy-waiting loops. |
-| 3 | Visualizer as Mind-Prying Tool | The 3D view reads state; it does not control. |
-| 4 | Everything in URDF | The URDF is the single source of truth for the scene. |
-| 5 | Space = TransformRegistry | All relative poses in one place, lazily evaluated. |
-| 6 | Time = StateChannel | All events in one place, publish/subscribe, timestamped. |
-| 7 | Movements as Models | Trajectories and commands are data, not side effects. |
-| 8 | Pure Python | No C++ except VTK bindings. Qt only in UI and driver bridges. |
-| 9 | UI Separate from Services | UI publishes and subscribes. It holds no business logic. |
-| 10 | One Robot Per Session | To change robots, restart the application. |
+| 0 | Return to Static | Stillness is the state to return to; a stop is mandatory and never queues. |
+| 1 | Everything in URDF | The URDF is the single source of truth for the scene. |
+| 2 | Individuals Before Groups | One arm answers me before anything larger is asked for. |
+| 3 | Space = TransformRegistry | All relative poses in one place, lazily evaluated. |
+| 4 | Visualizer as Mind-Prying Tool | The 3D view reads state; it does not control. |
+| 5 | Movements as Models | Trajectories and commands are data, not side effects. |
+| 6 | Change Code and Run | Edit and run; no build step between the code and the arm. |
+| 7 | Event-Driven, No Polling | Components communicate via events; no timer finds out what an event already says. |
+| 8 | Time = StateChannel | All events in one place, publish/subscribe, ordered by arrival. |
+| 9 | Single Process, Single Memory Space | No serialization, no distributed nodes, no network overhead. |
+| 10 | UI Separate from Services | UI publishes and subscribes. It holds no business logic. |
+| 11 | One Arm Per Scene | Many assets, one commanded arm; a second arm chain is refused at load. |
 
 ---
 
@@ -147,7 +148,7 @@ Three reasons:
 
 The boundary separates three concerns. They live in three layers, and the layering is what makes the rule enforceable rather than aspirational.
 
-**Scene Model.** The URDF describes a whole scene — world, mounting, arm, fixtures, tool. The scene model reads the entire URDF, knows about every link and every joint, and answers scene-level questions: *"Where is link X in the world frame?"* It is correct for the scene model to know about the tool, because the tool is in the scene. This is Principle #4 ("Everything in URDF") in operation.
+**Scene Model.** The URDF describes a whole scene — world, mounting, arm, fixtures, tool. The scene model reads the entire URDF, knows about every link and every joint, and answers scene-level questions: *"Where is link X in the world frame?"* It is correct for the scene model to know about the tool, because the tool is in the scene. This is Principle #1 ("Everything in URDF") in operation.
 
 **Arm Chain Extraction.** Given the scene, the extractor identifies the 6R chain between the true root and the flange, and produces the geometric quantities the solver needs (axes as lines in space, wrist center, offsets, limits). The extractor reads the scene, but it produces an object that lives only at the boundary — it does not pass the tool or the world through to the solver.
 
@@ -174,7 +175,7 @@ The extraction layer must be the only place in the kinematic stack that reads th
 
 ### 6. How this rule interacts with other parts
 
-- **Part 1, Principle #4 ("Everything in URDF"):** the URDF is the source of truth for the scene model. The arm chain is a *selection* from the scene, not a replacement for it.
+- **Part 1, Principle #1 ("Everything in URDF"):** the URDF is the source of truth for the scene model. The arm chain is a *selection* from the scene, not a replacement for it.
 - **Part 3 (dependency rule):** the boundary convention is what makes `core/kinematics/` a self-contained module. It has no dependency on world-frame or tool-frame code, because it does not operate in those frames.
 - **Part 7 (forbidden):** this section adds one concrete prohibition: **no kinematic computation outside the true-root → flange boundary.** A function that takes a world pose or a TCP pose is not a kinematic function; it belongs in the controller layer.
 
@@ -307,11 +308,11 @@ This is the single rule that catches the most bugs. Every merge wound in the
 
 Quaternions in the public API. Rotation vectors only.
 
-Polling loops anywhere in core/.
+A timer that asks whether something has changed, in any layer.
 
 Configuration file formats before pain points are proven.
 
-Multi-robot coordination (Principle #0).
+Multi-robot coordination (Principle #2).
 
 Motion planning (unless added as an extension, per philosophy.md).
 
@@ -400,7 +401,7 @@ just returned early.
 Fix: Change the publisher to emit 'kinematic_model' (matching
 the semantic name used by the subscriber and the class KinematicModel).
 
-Principle served: #2 (Event-Driven), #6 (Time = StateChannel).
+Principle served: #7 (Event-Driven), #8 (Time = StateChannel).
 
 Rule derived: Event payload keys are a contract. Document them in
 event_types.py. Forbid silent early returns from event handlers.

@@ -304,7 +304,7 @@ With the wrist center positioned, the remaining task is to orient the tool. The 
 
 The wrist contributes 2 solutions (flip or no-flip), bringing the total to 8 configurations.
 
-For the full derivation, see the [Inverse Kinematics in Hatch](../inverse_kinematics.md) document.
+For the full derivation, see the [Unified IK in Hatch](../unified_IK.md) document.
 
 ---
 

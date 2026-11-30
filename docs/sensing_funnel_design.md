@@ -222,7 +222,7 @@ never a profile.
 
 ## 8. The capture record, and the invariant that replaces tf
 
-**No timestamps. No tf.** Principle #1: single process, single memory space.
+**No timestamps. No tf.** Principle #9: single process, single memory space.
 Profiles arrive in sequence and are consumed in the same sequence. There is no
 transport latency, no serialization, no cross-process clock to reconcile.
 
@@ -374,15 +374,15 @@ instruments are already owned.
 
 ## 14. Compliance
 
-- **#1 Single Process, Single Memory Space** — §8: sequencing and a bound pose
+- **#9 Single Process, Single Memory Space** — §8: sequencing and a bound pose
   replace temporal bookkeeping. No tf, no timestamps.
-- **#3 Visualizer as Mind-Prying Tool** — the measured geometry and the fitted
+- **#4 Visualizer as Mind-Prying Tool** — the measured geometry and the fitted
   groove are drawn from the same arrays the geometry code uses, so the operator
   sees what was computed, not a decimated stream.
-- **#4 Everything in URDF** — sensor mounts come from the URDF; calibration refines
+- **#1 Everything in URDF** — sensor mounts come from the URDF; calibration refines
   the optical-frame transform, not the scene description.
-- **#7 Movements as Models** — `Localisation`, `GrooveSection`, `Process` are data.
-- **#8 Pure Python** — the extraction needs `numpy` and `scipy`, both already pinned.
+- **#5 Movements as Models** — `Localisation`, `GrooveSection`, `Process` are data.
+- **#6 Change Code and Run** — the extraction needs `numpy` and `scipy`, both already pinned.
 - **No numerical IK** — §9 is linear least squares, not an IK solver.
 - **No quaternions in the public API** — poses are 4×4 internally, rotation vectors
   in every readout and record.

@@ -276,7 +276,7 @@ Hatch reads the complete scene URDF and uses the optical frame as defined.
 | Add your own robot, camera, or sensor | [integrating_hardware.md](integrating_hardware.md) |
 | Extend Hatch with new panels or displays | [developer_guide.md](developer_guide.md) |
 | Deep‑dive into technical details | [technical_notes.md](technical_notes.md) |
-| Learn 6‑DOF inverse kinematics | [inverse_kinematics.md](inverse_kinematics.md)|
+| Learn 6‑DOF inverse kinematics | [unified_IK.md](unified_IK.md)|
 
 ---
 

@@ -180,6 +180,36 @@ The extraction layer must be the only place in the kinematic stack that reads th
 
 ---
 
+## Part 3.6 — What the URDF Describes
+
+The scene is authored; runtime discoveries are not. These two tables say which
+is which. Moved here from `philosophy.md`, which now answers only *why*.
+
+### What Goes in the URDF
+
+| Category | Examples | How It's Defined |
+|----------|----------|------------------|
+| Robot arm | UR10, UR5 | Links and joints (revolute, continuous) |
+| Robot base position | Where the robot sits | Fixed joints from `world` to `base_link` |
+| Fixed offsets | `base_inertia` 180° rotation | Fixed joints with rotation |
+| Tools | Gripper, welding torch | Fixed joint to wrist, with mesh |
+| Sensors | Camera, lidar, laser scanner | Fixed joint to mount point, with geometry |
+| Environment | Table, conveyor, safety cage | Fixed joints from `world` with collision geometry |
+| Mobile base | AGV, UGV | The robot base is at the end of a mobile platform chain |
+
+### What Does NOT Go in the URDF
+
+| Category | Why Not | Where It Goes Instead |
+|----------|---------|----------------------|
+| Detected obstacles | Discovered at runtime, not authored | `TransformRegistry` as DYNAMIC frames |
+| People | Not design intent | `TransformRegistry` as DYNAMIC frames |
+| Other moving robots | Separate agent, not part of this scene | Future: inter-robot communication |
+| Point clouds from sensors | Raw sensor data, not scene definition | Sensor pipeline |
+| Calibrated camera extrinsics | Refined at runtime | `TransformRegistry` override (future) |
+| Calibrated tool working point | Refined at runtime | `KinematicModel.set_tool_transform` — exists; nothing produces the value yet |
+
+---
+
 ## Part 4 — Asset Resolution
 
 ### The default assets location
@@ -273,7 +303,8 @@ If any of these fail, the commit is not ready.
 This is the single rule that catches the most bugs. Every merge wound in the
 2026-09 session was caught by this test.
 
-Part 7 — Forbidden in This Repository
+## Part 7 — Forbidden in This Repository
+
 Quaternions in the public API. Rotation vectors only.
 
 Polling loops anywhere in core/.
@@ -297,7 +328,8 @@ Committing code that references an undefined name.
 
 Committing a function signature change without updating every call site.
 
-Part 8 — Required
+## Part 8 — Required
+
 Every source file has a header docstring stating its purpose and the
 principle(s) it serves.
 
@@ -310,7 +342,8 @@ Every commit updates CHANGELOG-harness.md.
 Every fallback logs why it fell back, with enough context to identify the
 specific input.
 
-Part 9 — Known Gaps
+## Part 9 — Known Gaps
+
 Hatch is honest about what it does not do. These are tracked, not forgotten:
 
 Error handling: no severity levels, no structured recovery.
@@ -329,7 +362,8 @@ historical artifact; may be normalized in the future.
 IK solver: URIKSolver.__init__ keyword mismatch (base_offset) tracked
 as the next harness task.
 
-Part 10 — How This Document Changes
+## Part 10 — How This Document Changes
+
 This document is not sacred. It changes when a rule is proven wrong.
 
 When you change this document:
@@ -343,7 +377,8 @@ Update the affected code and docs in the same commit.
 A constitution that is not enforced is worse than no constitution — it
 teaches the reader to ignore rules. Enforce or delete.
 
-Part 11 — Worked Examples
+## Part 11 — Worked Examples
+
 Example 1: Fixing the ROBOT_LOADED payload mismatch (2026-09-29)
 Symptom: After loading a robot, joint sliders did not appear.
 The 3D view rendered the robot correctly.

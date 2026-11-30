@@ -40,6 +40,8 @@ Nobody asked it to do that. The arm was not told which shape it should be in. It
 
 The planner avoided **a collision that didn't exist** by creating **a collision that did**.
 
+This was not only insubordination. It was danger. Both shapes were correct — each put the torch exactly where I asked. The motion between them was not. Nothing in the command was wrong, and the arm still swept through the workpiece. That is the first wall: a correct command is not a safe motion.
+
 ---
 
 And **MoveIt** — the standard ROS interface for robot arms — was built around motion
@@ -56,6 +58,12 @@ you add it as an extension**. It never forces itself on you.
 
 ---
 
+The reason I had not known about those eight shapes is that nothing had told me. When I went looking for a way to connect to my **UR5** — there was no ROS 2 then — what I found was a planning framework, not a driver. An **IK solver** came by default: **numerical**, and **untagged**. It gave me one answer. I did not know there were **tags**. I did not know there was a choice to be told about.
+
+Then came a long preparation before I could touch the robot at all. I learned it. It worked. The people who wrote the guides had genuinely helped me, and I owe them that. But none of it was about my robot. **I had not come to learn a toolchain. I had come to move an arm.**
+
+---
+
 This taught me a fundamental lesson: A tool that makes decisions the user didn't ask for is not intelligent — it is insubordinate. If the user defines a path, the robot should follow that path. If the user wants a specific configuration, the robot should use that configuration. Intelligence the user didn't ask for is not intelligence — it is interference.
 
 But this does not mean motion planning and collision avoidance have no value. There are situations where we genuinely need them.
@@ -68,19 +76,17 @@ Hatch is not against motion planning. Hatch is against **blind** motion planning
 
 ---
 
+The descriptions Hatch reads were published by the people who built the machines — Universal Robots, Intel, Orbbec — and by engineers at SwRI who were under no obligation to share them. They chose a format anyone can read, and they gave it away. That is why a beginner can reach three different arms without measuring a single link.
+
 This platform exists so that the next person's journey need not be so lonely.
+
+There are two lonelinesses in that journey, and only one of them can be helped. Not knowing where to look — a document can fix that. Having to see for yourself — nothing can, and no mentor ever did. The first was my circumstance. The second is the price.
 
 For a welding cell, you don't need motion planning. You need a teach pendant and a device driver. Hatch gives you that.
 
 For a humanoid in a home, you will need motion planning. But you will need to understand configurations, inverse kinematics, and what your planner is actually doing first. Hatch teaches you that understanding.
 
 Hatch is not against automation. It is against automation whose behavior the user does not understand. The Stubborn Student's creed applies at every scale: from a single weld seam to a humanoid in a kitchen.
-
----
-
-— The Stubborn Student
-孵 (Hatch)
-
 
 ---
 
@@ -175,7 +181,7 @@ The invitation is:
 This is the creed of Hatch.
 This is the creed of a life fully lived.
 
-### Closing
+### Then Move
 
 > *"Do not follow the flow, the crowd, the drift. See the direction. Choose it. Understand it. Then move."*
 
@@ -195,9 +201,13 @@ You are invited.
 
 These experiences — the loneliness of learning without a mentor, the
 disappointment of tools that solved problems I didn't have, the danger
-of automation that acts without understanding — shaped ten principles.
-Each one was discovered through failure, not decreed from a design
-document. Together they form the foundation of Hatch.
+of automation that acts without understanding — shaped the principles 
+that govern Hatch. Each one was discovered through failure, not decreed
+from a design document.
+
+For the logical derivation of each principle from a beginner's need,
+see `architecture.md`. For the operational rules they enforce, see 
+`CONSTITUTION.md`.
 
 ---
 
@@ -205,139 +215,9 @@ document. Together they form the foundation of Hatch.
 
 > *"A robot platform should be understood, not just used. Every line of code must be traceable to a first principle."*
 
-Hatch is not a collection of tools. It is a **derived architecture** — a system where every component exists because a principle demanded it.
+Hatch is not a collection of tools. It is a **derived architecture** — a system where every component exists because a principle demanded it, and every principle exists because a need demanded it. The need comes first. Nothing here was decreed.
 
 The name **Hatch (孵) 🐣** represents the moment a new robot comes to life. The right side of the character (孚) signifies incubation and nurturing — bringing ideas into existence through careful development.
-
----
-
-## The Ten Principles
-
-### Principle #0: Individuals Before Groups
-
-A team of robots is only as reliable as each individual. Hatch focuses on **one robot, one session**. Multi-robot coordination is composition, not core.
-
-### Principle #1: Single Process, Single Memory Space
-
-No serialization between components. Direct data access. No network overhead. No distributed complexity.
-
-### Principle #2: Event-Driven, No Polling
-
-Components communicate via events. No `while` loops waiting for data. No busy-waiting. No periodic checks. (See Appendix A.)
-
-### Principle #3: Visualizer as Mind-Prying Tool
-
-Visualization is a service that reads, not controls. The 3D view is a window into the robot's internal state — not a separate simulation.
-
-### Principle #4: Everything in URDF
-
-All components — robots, sensors, tools, fixtures, tables, AGVs — are described by URDF. The URDF is the single source of truth for the entire scene. There is no separate world file, no launch file for scene composition, no external mounting configuration. Fixed joints from `world` position every object. One format, one parser, one truth.
-
-### Principle #5: Space = TransformRegistry
-
-All relative poses in one place. Lazy evaluation — transforms computed only when requested. Cache invalidation on change. Supports both static frames (defined in URDF) and dynamic frames (robot joints, and in future: detected objects from sensors).
-
-### Principle #6: Time = StateChannel
-
-All events in one place. Publish/subscribe with history. Timestamps preserve sequence. Decoupled communication.
-
-### Principle #7: Movements as Models
-
-Trajectories, commands, and goals are data, not side effects. Movements can be anticipated, monitored, and replayed.
-
-### Principle #8: Pure Python
-
-No C++ extensions except VTK bindings. Rapid development. Safe memory management. Access to scientific stack. Qt is permitted only in the UI layer and for hardware driver signal bridging — never in core services.
-
-### Principle #9: UI Separate from Services
-
-UI components publish events. They do not call managers directly except for commands (user-initiated actions). They do not hold business logic. They do not update models or registries. They are pure presentation.
-
-### Principle #10: One Robot Per Session
-
-The platform manages one robot at a time. To work with a different robot, restart the application. Clean boundary. No complex cleanup.
-
----
-
-## The URDF is the Scene
-
-In Hatch, the URDF file is not just a robot description. It is the complete definition of the entire scene — robots, sensors, tools, fixtures, tables, AGVs, everything. Their positions, orientations, and relationships are all defined by fixed joints in the URDF tree. There is no other way to specify how things are arranged in the world.
-
-### What Goes in the URDF
-
-| Category | Examples | How It's Defined |
-|----------|----------|------------------|
-| Robot arm | UR10, UR5 | Links and joints (revolute, continuous) |
-| Robot base position | Where the robot sits | Fixed joints from `world` to `base_link` |
-| Fixed offsets | `base_inertia` 180° rotation | Fixed joints with rotation |
-| Tools | Gripper, welding torch | Fixed joint to wrist, with mesh |
-| Sensors | Camera, lidar, laser scanner | Fixed joint to mount point, with geometry |
-| Environment | Table, conveyor, safety cage | Fixed joints from `world` with collision geometry |
-| Mobile base | AGV, UGV | The robot base is at the end of a mobile platform chain |
-
-### What Does NOT Go in the URDF
-
-| Category | Why Not | Where It Goes Instead |
-|----------|---------|----------------------|
-| Detected obstacles | Discovered at runtime, not authored | `TransformRegistry` as DYNAMIC frames |
-| People | Not design intent | `TransformRegistry` as DYNAMIC frames |
-| Other moving robots | Separate agent, not part of this scene | Future: inter-robot communication |
-| Point clouds from sensors | Raw sensor data, not scene definition | Sensor pipeline |
-| Calibrated transforms | Refined at runtime | `TransformRegistry` override (future) |
-
-### The True Kinematic Root
-
-The URDF standard implicitly assumes `base_link` is the kinematic root. Many real robots violate this assumption.
-
-**Example: Universal Robots UR10**
-```
-world
-└── base_link (mounting point, first link)
-└── base_inertia (fixed joint, 180° rotation about Z)
-└── shoulder_pan_joint (FIRST MOVING JOINT)
-```
-
-The true kinematic root is the parent of the first moving joint — `base_inertia`, not `base_link`. The 180° rotation means the entire kinematic chain is flipped relative to `base_link`. Using `base_link` as the kinematic root produces wrong inverse kinematics.
-
-Hatch detects the true root automatically:
-
-1. Traverse all joints. Find the first one with type `revolute`, `continuous`, or `prismatic`.
-2. Its parent link is the true kinematic root.
-3. All kinematics are computed relative to this root.
-4. The full transform chain (`world` → `base_link` → `base_inertia` → ...) is preserved for visualization.
-
----
-
-## Future Extension: Dynamic Objects
-
-The `TransformRegistry` supports `FrameStatus.DYNAMIC` — frames whose transforms change during operation. Currently this serves robot joints. In future versions, it will also serve runtime-discovered objects.
-
-### The Extension Point
-```
-Sensor (camera/lidar)
-↓ publishes
-DETECTED_OBJECT event
-↓
-Perception module processes
-↓ calls
-TransformRegistry.register_frame(
-name="detected_object_1",
-transform=T_world_to_object,
-status=DYNAMIC,
-parent="world",
-description="Detected by camera_1 at timestamp X"
-)
-↓
-Collision monitor (future) subscribes to registry callbacks
-↓ evaluates
-"Is any robot link within safety margin of any DYNAMIC frame?"
-↓ if yes
-Publishes SAFETY_STOP event
-```
-
-### Current Status
-
-This is a **designed extension point, not current capability.** The `FrameStatus.DYNAMIC` enum value and the callback system already exist in `TransformRegistry`. The perception pipeline, object detection, collision checking, and safety response are not yet implemented. No user should expect dynamic obstacle avoidance in v1.
 
 ---
 
@@ -359,6 +239,8 @@ Understanding → Formalization → Accumulation → Loss of Understanding → R
 | **Rediscovery**           | Someone questions the formalism. "Why are we doing it this way?"           |
 
 We are often in the **loss phase** — surrounded by formalisms we no longer understand.
+
+The loss does not happen when a thing is written down. Formalisation is still understanding — it is the encounter, put into words. The loss happens at **inheritance**: the structure arrives and the encounter does not. The heir receives the benefit without the wall, and a rule that survived something becomes a rule that merely exists.
 
 ### A.2 The Danger of Formalisms
 
@@ -382,11 +264,15 @@ Hatch is not anti-formalism. It is anti- **blind formalism**.
 | Accept                    | Reject                                 |
 | ------------------------- | -------------------------------------- |
 | Rotation vectors          | Quaternions (unless hidden internally) |
-| Direct function calls     | Serialization (unless distributed)     |
+| Direct function calls     | Serialization between components       |
 | Lazy evaluation           | Periodic polling                       |
 | Event-driven architecture | ROS-style topic discovery              |
-| Single robot per session  | Multi-robot complexity without need    |
+| One arm per scene         | Multi-robot complexity without need    |
 | URDF as single scene file | Separate world/launch/config files     |
+
+What is rejected is polling for *change*. The render timer checks a flag that
+only a transform change can set; when nothing moves, it reads one boolean and
+returns. See `architecture.md`, the render loop.
 
 ### A.4 The Purist's Question
 
@@ -403,7 +289,7 @@ If the answer to any of these is "no," the formalism does not belong in Hatch.
 
 > *"From understanding to formalism, then from formalism to understanding."*
 
-Hatch is an attempt to complete the cycle — to recover understanding from accumulated formalism.
+Hatch is an attempt to make the re-entry cheaper. It cannot complete the cycle for anyone. Structure accumulates; understanding does not. Each reader who understands has entered at the beginning, alone, and what they leave behind is the structure they wrote.
 
 It is not a perfect platform. It is an **honest** platform.
 
@@ -411,50 +297,9 @@ And honesty is the foundation of good engineering.
 
 ---
 
-## Appendix B: Known Gaps and Limitations
-
-Hatch is an honest platform. These areas are not yet addressed and users should be aware of them.
-
-### B.1 Error Handling
-
-**Current state:** The platform has an `ERROR_OCCURRED` event. Components publish it when something goes wrong. `MainWindow` displays a dialog.
-
-**Limitations:**
-- No error severity levels (warning vs. critical vs. unrecoverable)
-- No structured error recovery path
-- Some driver-level errors are silently caught (`ur_rtde_bridge.py` suppresses RTDE communication exceptions)
-- No error context preservation (what was the robot doing when the error occurred?)
-
-**What this means for users:** Errors are reported but may not provide enough information for debugging. The robot does not automatically enter a safe state on all error types. Users should monitor the console output and test recovery manually.
-
-### B.2 Configuration Management
-
-**Current state:** Configuration values (RTDE frequency, grid size, render FPS, IK solver parameters) are hardcoded as defaults in their respective classes.
-
-**Limitations:**
-- No configuration file format
-- No way to persist user preferences between sessions
-- No way to override defaults without modifying source code
-
-**What this means for users:** To change a default (e.g., RTDE frequency from 125Hz to 250Hz), you must find the hardcoded value in the source. Configuration management will be addressed when the platform stabilizes and pain points become clear during regular use.
-
-### B.3 Sensor Integration and Calibration
-
-**Current state:** A `CameraManager` class exists with preliminary support for RGB-D cameras. The architecture has a designed extension point for dynamic objects. Camera events (`CAMERA_STARTED`, `CAMERA_STOPPED`) are reserved but not yet implemented in the canonical event list.
-
-**Limitations:**
-- No sensor calibration pipeline (hand-eye, TCP, camera intrinsics)
-- No point cloud processing
-- No sensor fusion
-- Camera extrinsics are assumed to match the URDF definition — there is no way to refine them through calibration
-- The URDF specifies approximate sensor positions. A mechanism to refine the tool's working point does exist: `KinematicModel.set_tool_transform`, honoured by the IK adapter and covered by a test with a bent torch. What is missing is the calibration that produces the value, its persistence, and any UI to set or inspect it — `set_tool_transform` is called nowhere in application code, only by that test. So in practice the TCP is the flange: with a 382 mm torch, a 1° orientation jog moves the tip 6.667 mm while the panel reports the flange.
-- No equivalent refinement exists for camera extrinsics.
-
-**What this means for users:** Sensors can be visualized if their mount points are correctly specified in the URDF. However, for applications requiring precise spatial accuracy (pick-and-place, inspection, assembly), the lack of calibration means sensor data may be offset from the robot's true coordinate frame. Calibration is a planned area of development and a significant engineering effort.
-
-The designed approach — the measurement funnel, its accuracy budgets, and the
-linear calibration shared by tool, hand-eye and touch localisation — is recorded
-in `sensing_funnel_design.md`.
+Hatch is honest about its current limitations. For the factual list of
+known gaps and the architectural reasons behind them, see
+`architecture.md` Part Eight.
 
 ---
 
@@ -464,7 +309,7 @@ in `sensing_funnel_design.md`.
 
 Hatch does one thing well: **make a single robot's mind transparent, efficient, and easy to program.**
 
-It does not yet handle error recovery, configuration management, or sensor calibration. These are not oversights — they are areas where the platform will grow as understanding deepens and pain points reveal themselves.
+It is not complete, and the gaps are listed rather than hidden. They are not oversights — they are areas where the platform will grow as understanding deepens and pain points reveal themselves.
 
 From this foundation, everything else grows.
 

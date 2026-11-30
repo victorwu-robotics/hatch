@@ -175,6 +175,21 @@ wrong results.
 of type `revolute`, `continuous`, or `prismatic`. Its parent link is the
 kinematic root. All forward kinematics are computed from this frame.
 
+**Example: Universal Robots UR10**
+```
+world
+└── base_link (mounting point, first link)
+└── base_inertia (fixed joint, 180° rotation about Z)
+└── shoulder_pan_joint (FIRST MOVING JOINT)
+```
+
+The true root here is `base_inertia`, not `base_link`. The 180° rotation means
+the entire chain is flipped relative to `base_link`.
+
+The full transform chain (`world` → `base_link` → `base_inertia` → ...) is
+**preserved for visualization**. The solver works in the true-root frame; the
+display shows the arm where it actually stands. Two frames, both kept.
+
 ### Need: Transforms must be computed efficiently
 
 A robot with six joints has dozens of links when you include fixed offsets,
@@ -546,10 +561,15 @@ will be addressed when pain points emerge during regular use.
 
 ### Sensor Calibration
 
-Camera extrinsics are assumed to match the URDF. There is no hand-eye
-calibration, no TCP calibration, and no mechanism to override URDF
-transforms with calibrated values. For applications requiring precise
-spatial accuracy, pre-calibrate your URDF transforms before loading.
+Camera extrinsics are assumed to match the URDF; there is no hand-eye
+calibration and no way to refine them.
+
+For the tool, the override mechanism exists — `set_tool_transform`, honoured by
+the IK adapter and tested — but nothing produces the value: no calibration
+procedure, no persistence, no UI. For applications requiring precise spatial
+accuracy, pre-calibrate your URDF transforms before loading.
+
+The designed approach is recorded in `sensing_funnel_design.md`.
 
 ### Testing
 
@@ -722,11 +742,6 @@ hatch/
 ---
 
 ## Closing
-
-> *"A platform is not defined by what it can do. It is defined by what it will not do — and why."*
-
-Hatch does one thing well: **make a single robot's mind transparent,
-efficient, and easy to program.**
 
 It was not designed. It was derived — each component demanded by a need,
 each principle discovered in the process. This document traces that chain.
